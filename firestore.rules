@@ -4,7 +4,7 @@ service cloud.firestore {
     function owner(uid) {
       return request.auth != null && request.auth.uid == uid
         && request.auth.token.email_verified == true
-        && request.auth.token.email == 'YOUR_GOOGLE_EMAIL';
+        && request.auth.token.email == 'schwetsoff@gmail.com';
     }
     match /lexicalUsers/{uid}/state/{document} {
       allow read, write: if owner(uid);
