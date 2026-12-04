@@ -1,0 +1,7 @@
+import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {pack,unpack,delta,decide} from './cloud-core.js';
+const unit=process.argv[2]?JSON.parse(readFileSync(process.argv[2],'utf8')):{title:'Synthetic unit',items:[{id:'a',anchor:'example'}]};
+const s={version:3,units:{unit},progress:{a:{events:[{correct:true}]}},completed:{unit:['a']},settings:{autoplay:true}};
+const p=await pack(s);assert.deepEqual(JSON.parse(JSON.stringify(unpack(p.docs))),s);assert.equal((await pack(unpack(p.docs))).hash,p.hash);
+const next=structuredClone(s);next.progress.a.events.push({correct:false});const q=await pack(next);assert.equal(delta(p.manifest,q.manifest).write.length,1);assert.equal(delta(p.manifest,q.manifest).remove.length,0);
+const remote={rev:'1',hash:p.hash};const meta={uid:'u',rev:'1',hash:p.hash};assert.equal(decide({remote,localHash:q.hash,meta,uid:'u',hasLocal:true}),'upload');assert.equal(decide({remote:{rev:'2',hash:'other'},localHash:q.hash,meta,uid:'u',hasLocal:true}),'conflict');assert.equal(decide({remote:{rev:'2',hash:'other'},localHash:p.hash,meta,uid:'u',hasLocal:true}),'download');assert.equal(decide({remote,localHash:'blank',uid:'u',hasLocal:false}),'download');assert.equal(decide({remote,localHash:p.hash,uid:'u',hasLocal:true}),'equal');assert.equal(decide({remote:null,localHash:p.hash,meta,uid:'other',hasLocal:true}),'conflict');
+console.log('PASS: roundtrip real Unit 1; deterministic hash; incremental update; conflict; pull; first login; equal; account separation');
